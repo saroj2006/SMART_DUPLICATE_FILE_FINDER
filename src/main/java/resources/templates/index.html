@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Smart Duplicate File Finder</title>
+
+    <!-- Google Font -->
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600&display=swap" rel="stylesheet">
+
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+
+    <style>
+        body {
+            font-family: 'Poppins', sans-serif;
+            background: linear-gradient(135deg, #f6f9fc, #e9eff5);
+            margin: 0;
+            padding: 0;
+        }
+
+        .container {
+            max-width: 950px;
+            margin: 50px auto;
+            background: #ffffff;
+            border-radius: 15px;
+            box-shadow: 0 12px 30px rgba(0,0,0,0.12);
+            padding: 35px 45px;
+        }
+
+        h1 {
+            text-align: center;
+            color: #2c3e50;
+            margin-bottom: 35px;
+        }
+
+        button {
+            padding: 10px 25px;
+            border: none;
+            border-radius: 8px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: 0.3s;
+            color: white;
+        }
+
+        .add-btn { background: #27ae60; }
+        .check-btn { background: #2980b9; }
+        .export-btn { background: #8e44ad; }
+        .reset-btn { background: #c0392b; }
+
+        button:hover {
+            transform: translateY(-2px);
+            opacity: 0.9;
+        }
+
+        /* Drag & Drop */
+        .drop-area {
+            border: 2px dashed #2980b9;
+            border-radius: 12px;
+            padding: 35px;
+            text-align: center;
+            cursor: pointer;
+            background-color: #f8fbff;
+            transition: 0.3s;
+        }
+
+        .drop-area.dragover {
+            background-color: #d6eaff;
+            border-color: #1f6fb2;
+        }
+
+        .upload-icon {
+            font-size: 3rem;
+            color: #2980b9;
+            margin-bottom: 10px;
+        }
+
+        .file-count {
+            margin-top: 10px;
+            font-weight: 600;
+        }
+
+        .selected-files {
+            list-style: none;
+            padding: 0;
+            margin-top: 15px;
+            max-height: 150px;
+            overflow-y: auto;
+        }
+
+        .selected-files li {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            background: #fff;
+            padding: 8px 12px;
+            border-radius: 8px;
+            margin-bottom: 8px;
+            box-shadow: 0 3px 8px rgba(0,0,0,0.08);
+        }
+
+        /* Remove single file button */
+        .selected-files li button {
+            margin-left: auto;
+            background: none;
+            border: none;
+            color: red;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: 0.2s;
+            font-weight: normal;
+        }
+
+        .selected-files li button:hover {
+            transform: scale(1.2);
+        }
+
+        .section {
+            background: #f7f9fc;
+            padding: 20px;
+            border-radius: 12px;
+            margin-top: 25px;
+        }
+
+        .duplicate-group {
+            background: #ecf0f1;
+            border-left: 6px solid;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 15px;
+        }
+
+        .group-color-1 { border-color: #27ae60; }
+        .group-color-2 { border-color: #2980b9; }
+        .group-color-3 { border-color: #8e44ad; }
+        .group-color-4 { border-color: #f39c12; }
+        .group-color-5 { border-color: #d35400; }
+
+        .button-container {
+            display: flex;
+            gap: 15px;
+            margin-top: 20px;
+            flex-wrap: wrap;
+        }
+
+        .no-duplicates {
+            text-align: center;
+            font-weight: 600;
+            color: #b31a09;
+            padding: 15px 0;
+        }
+    </style>
+</head>
+
+<body>
+<div class="container">
+    <h1>Smart Duplicate File Finder</h1>
+
+    <!-- Upload Section -->
+    <form method="post" enctype="multipart/form-data" action="/upload">
+        <div id="drop-area" class="drop-area">
+            <i class="fa-solid fa-cloud-arrow-up upload-icon"></i>
+            <p><strong>Drag & Drop files here</strong></p>
+            <p>or click to select files</p>
+
+            <p id="fileCount" class="file-count">No files selected</p>
+
+            <input type="file" name="files" id="fileInput" multiple hidden required>
+
+            <ul id="selectedFiles" class="selected-files"></ul>
+        </div>
+
+        <button type="submit" class="add-btn" style="margin-top:15px;">
+            <i class="fa-solid fa-plus"></i> Add Files
+        </button>
+    </form>
+
+    <!-- Added Files -->
+    <div class="section" th:if="${uploadedFiles != null and #lists.size(uploadedFiles) > 0}">
+        <h2>Added Files</h2>
+        <ul>
+            <li th:each="file : ${uploadedFiles}">
+                <i class="fa-solid fa-file-lines" style="color:#2980b9;"></i>
+                <span th:text="${file.fileName}"></span>
+            </li>
+        </ul>
+    </div>
+
+    <!-- Check Duplicates -->
+    <div class="button-container">
+        <form method="post" action="/check">
+            <button class="check-btn">
+                <i class="fa-solid fa-magnifying-glass"></i> Check Duplicates
+            </button>
+        </form>
+    </div>
+
+    <!-- Duplicate Results -->
+    <div class="section" th:if="${duplicates}">
+        <h2>Duplicate Files</h2>
+
+        <form method="get" action="/export" style="margin-bottom:10px;">
+            <button class="export-btn">
+                <i class="fa-solid fa-file-csv"></i> Export CSV
+            </button>
+        </form>
+
+        <div th:if="${#lists.isEmpty(duplicates)}">
+            <div class="no-duplicates">No duplicates found</div>
+        </div>
+
+        <div th:each="entry, stat : ${duplicates}" th:if="${!#lists.isEmpty(duplicates)}">
+            <div class="duplicate-group" th:class="'duplicate-group group-color-' + (${stat.index % 5 + 1})">
+                <strong>Group <span th:text="${stat.index + 1}"></span></strong>
+                <ul>
+                    <li th:each="name : ${entry.value}">
+                        <i class="fa-solid fa-copy" style="color:#2980b9;"></i>
+                        <span th:text="${name}"></span>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </div>
+
+    <!-- Reset -->
+    <div class="button-container">
+        <form method="post" action="/reset">
+            <button class="reset-btn">
+                <i class="fa-solid fa-rotate-right"></i> Reset
+            </button>
+        </form>
+    </div>
+</div>
+
+<script>
+    const dropArea = document.getElementById("drop-area");
+    const fileInput = document.getElementById("fileInput");
+    const fileCount = document.getElementById("fileCount");
+    const selectedFiles = document.getElementById("selectedFiles");
+
+    dropArea.addEventListener("click", () => fileInput.click());
+
+    dropArea.addEventListener("dragover", e => {
+        e.preventDefault();
+        dropArea.classList.add("dragover");
+    });
+
+    dropArea.addEventListener("dragleave", () => {
+        dropArea.classList.remove("dragover");
+    });
+
+    dropArea.addEventListener("drop", e => {
+        e.preventDefault();
+        dropArea.classList.remove("dragover");
+        fileInput.files = e.dataTransfer.files;
+        updateList();
+    });
+
+    fileInput.addEventListener("change", updateList);
+
+    function updateList() {
+        selectedFiles.innerHTML = "";
+        const files = Array.from(fileInput.files);
+
+        if (files.length === 0) {
+            fileCount.textContent = "No files selected";
+            return;
+        }
+
+        fileCount.textContent = files.length + " file(s) selected";
+
+        files.forEach((f, index) => {
+            const li = document.createElement("li");
+            li.innerHTML = `
+                <i class="fa-solid fa-file-lines" style="color:#2980b9;"></i>
+                ${f.name}
+                <button onclick="removeFile(${index})">x</button>
+            `;
+            selectedFiles.appendChild(li);
+        });
+    }
+
+    function removeFile(index) {
+        const dt = new DataTransfer();
+        const files = Array.from(fileInput.files);
+        files.splice(index, 1);
+        files.forEach(f => dt.items.add(f));
+        fileInput.files = dt.files;
+        updateList();
+    }
+</script>
+</body>
+</html>
